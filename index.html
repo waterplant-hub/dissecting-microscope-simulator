@@ -1,0 +1,2588 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>解剖顯微鏡實體操作模擬器 v2.1</title>
+    <style>
+        :root {
+            --ink: #172127;
+            --muted: #647078;
+            --line: #c8d0d2;
+            --paper: #f4f6f3;
+            --paper-2: #e7ece8;
+            --bench: #aebdb7;
+            --bench-dark: #81948d;
+            --charcoal: #222a2e;
+            --charcoal-2: #11171a;
+            --green: #147d62;
+            --green-soft: #d9eee5;
+            --amber: #d48a21;
+            --amber-soft: #fff0cc;
+            --cyan: #2a8aa0;
+            --cyan-soft: #d7f0f3;
+            --coral: #c75245;
+            --coral-soft: #f9dfdb;
+            --blue: #306aa5;
+            --radius: 8px;
+            --shadow: 0 18px 44px rgba(23, 33, 39, 0.18);
+        }
+
+        * { box-sizing: border-box; }
+        html { color-scheme: light; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+        body {
+            margin: 0;
+            min-width: 320px;
+            min-height: 100vh;
+            color: var(--ink);
+            background: var(--paper);
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        button, select { font: inherit; }
+        button { color: inherit; }
+        button:focus-visible, select:focus-visible {
+            outline: 3px solid rgba(48, 106, 165, 0.45);
+            outline-offset: 3px;
+        }
+
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            border-bottom: 1px solid var(--line);
+            background: rgba(244, 246, 243, 0.96);
+            backdrop-filter: blur(12px);
+        }
+
+        .header-inner {
+            max-width: 1420px;
+            min-height: 64px;
+            margin: 0 auto;
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .brand {
+            min-width: 220px;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 19px;
+            line-height: 1.2;
+            letter-spacing: 0;
+        }
+
+        .brand small {
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .mode-tabs {
+            display: inline-flex;
+            padding: 3px;
+            gap: 3px;
+            border: 1px solid var(--line);
+            border-radius: 7px;
+            background: #dde3df;
+        }
+
+        .mode-button {
+            min-height: 36px;
+            padding: 6px 12px;
+            border: 0;
+            border-radius: 5px;
+            background: transparent;
+            font-weight: 750;
+            cursor: pointer;
+        }
+
+        .mode-button[aria-pressed="true"] {
+            color: #fff;
+            background: var(--charcoal);
+        }
+
+        .header-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            min-width: 220px;
+        }
+
+        .icon-button,
+        .text-button {
+            min-height: 38px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: #fff;
+            font-weight: 750;
+            cursor: pointer;
+        }
+
+        .icon-button {
+            width: 40px;
+            padding: 0;
+            display: grid;
+            place-items: center;
+            font-size: 20px;
+        }
+
+        .text-button { padding: 7px 12px; }
+        .text-button.primary {
+            border-color: var(--charcoal);
+            color: #fff;
+            background: var(--charcoal);
+        }
+
+        .mission-bar {
+            border-bottom: 1px solid var(--line);
+            background: #fff;
+        }
+
+        .mission-inner {
+            max-width: 1420px;
+            margin: 0 auto;
+            padding: 10px 18px;
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .mission-label {
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .mission-text {
+            overflow-wrap: anywhere;
+            font-weight: 800;
+        }
+
+        .mission-status {
+            min-width: 82px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            color: #665017;
+            background: var(--amber-soft);
+            font-size: 13px;
+            font-weight: 850;
+            text-align: center;
+        }
+
+        .mission-status.complete {
+            color: #0b5c43;
+            background: var(--green-soft);
+        }
+
+        .app {
+            max-width: 1420px;
+            margin: 0 auto;
+            padding: 18px;
+        }
+
+        .bench-scene {
+            position: relative;
+            min-height: 760px;
+            overflow: hidden;
+            border: 1px solid #a8b4af;
+            border-radius: var(--radius);
+            background:
+                linear-gradient(180deg, #e9eeea 0 61%, #b6c4be 61% 63%, #8fa29a 63% 100%);
+            box-shadow: var(--shadow);
+            isolation: isolate;
+        }
+
+        .bench-scene::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 61%;
+            opacity: 0.5;
+            pointer-events: none;
+            background:
+                linear-gradient(90deg, transparent 0 12%, rgba(255,255,255,0.34) 12% 12.2%, transparent 12.2% 88%, rgba(109,127,120,0.13) 88% 88.2%, transparent 88.2%);
+        }
+
+        .scene-toolbar {
+            position: absolute;
+            z-index: 18;
+            top: 14px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            pointer-events: none;
+        }
+
+        .scene-chip {
+            min-height: 34px;
+            padding: 6px 10px;
+            border: 1px solid rgba(255,255,255,0.48);
+            border-radius: 6px;
+            color: #fff;
+            background: rgba(23, 33, 39, 0.84);
+            box-shadow: 0 4px 14px rgba(0,0,0,0.16);
+            font-size: 13px;
+            font-weight: 800;
+            pointer-events: auto;
+        }
+
+        .scene-chip.button {
+            cursor: pointer;
+        }
+
+        .scope-area {
+            position: absolute;
+            left: clamp(8px, 7vw, 96px);
+            bottom: 26px;
+            width: min(38vw, 405px);
+            aspect-ratio: 941 / 1367;
+            z-index: 4;
+            transform-origin: center bottom;
+        }
+
+        .scope-area > img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 18px 20px rgba(23,33,39,0.24));
+            user-select: none;
+            -webkit-user-drag: none;
+            pointer-events: none;
+        }
+
+        .top-beam {
+            position: absolute;
+            z-index: 2;
+            left: 38%;
+            top: 49%;
+            width: 29%;
+            height: 29%;
+            opacity: 0;
+            clip-path: polygon(82% 0, 94% 2%, 58% 100%, 0 100%);
+            background: radial-gradient(ellipse at 88% 0%, rgba(255, 230, 132, 0.72), rgba(255, 193, 55, 0.2) 54%, rgba(255, 188, 48, 0.03) 100%);
+            filter: blur(1px) drop-shadow(-4px 8px 11px rgba(255, 195, 49, 0.38));
+            mix-blend-mode: screen;
+            pointer-events: none;
+            transition: opacity 180ms ease;
+        }
+
+        .top-beam.on { opacity: 1; }
+
+        .bottom-glow {
+            position: absolute;
+            z-index: 2;
+            left: 17%;
+            top: 74%;
+            width: 41%;
+            height: 9%;
+            border-radius: 50%;
+            opacity: 0;
+            background: radial-gradient(ellipse, rgba(159, 240, 255, 0.8), rgba(50, 151, 182, 0.1) 62%, transparent 72%);
+            mix-blend-mode: screen;
+            pointer-events: none;
+            transition: opacity 180ms ease;
+        }
+
+        .bottom-glow.on { opacity: 1; }
+
+        .stage-specimen {
+            position: absolute;
+            z-index: 7;
+            left: 38%;
+            top: 75.8%;
+            width: 84px;
+            height: 58px;
+            transform: translate(calc(-50% + var(--sample-x, 0px)), calc(-50% + var(--sample-y, 0px)));
+            display: grid;
+            place-items: center;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        .stage-specimen:active { cursor: grabbing; }
+        .stage-specimen .sample-letter {
+            width: 76px;
+            height: 48px;
+            display: grid;
+            place-items: center;
+            border: 1px solid #818b8e;
+            border-radius: 5px;
+            background: rgba(245, 247, 245, 0.93);
+            box-shadow: 3px 5px 7px rgba(23,33,39,0.22);
+            font: 900 34px Georgia, serif;
+        }
+
+        .stage-specimen .sample-leaf {
+            width: 86px;
+            height: 42px;
+            border: 1px solid #1d653a;
+            border-radius: 100% 8% 100% 8%;
+            background:
+                linear-gradient(11deg, transparent 48%, rgba(225, 246, 154, 0.82) 49% 51%, transparent 52%),
+                #4a9a4e;
+            box-shadow: 4px 6px 9px rgba(23,33,39,0.26);
+            transform: rotate(-12deg);
+        }
+
+        .stage-specimen .sample-ant {
+            width: 78px;
+            height: 78px;
+            object-fit: contain;
+            filter: drop-shadow(4px 6px 4px rgba(23,33,39,0.38));
+        }
+
+        .control-hotspot {
+            position: absolute;
+            z-index: 10;
+            padding: 0;
+            border: 2px solid transparent;
+            border-radius: 50%;
+            background: transparent;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        .control-hotspot:active { cursor: grabbing; }
+        .control-hotspot::after {
+            content: attr(data-short);
+            position: absolute;
+            left: 50%;
+            top: calc(100% + 7px);
+            transform: translateX(-50%);
+            min-width: max-content;
+            padding: 4px 7px;
+            border-radius: 4px;
+            color: #fff;
+            background: rgba(17, 23, 26, 0.9);
+            font-size: 12px;
+            font-weight: 800;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 120ms ease;
+        }
+
+        .control-hotspot:hover,
+        .control-hotspot:focus-visible,
+        .control-hotspot.active {
+            border-color: var(--amber);
+            box-shadow: 0 0 0 5px rgba(212, 138, 33, 0.2);
+        }
+
+        .control-hotspot:hover::after,
+        .control-hotspot:focus-visible::after,
+        .control-hotspot.active::after { opacity: 1; }
+
+        .control-hotspot.hint-target {
+            border-color: var(--coral);
+            box-shadow: 0 0 0 8px rgba(199, 82, 69, 0.24);
+            animation: pulse-target 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-target {
+            0%, 100% { box-shadow: 0 0 0 6px rgba(199, 82, 69, 0.18); }
+            50% { box-shadow: 0 0 0 12px rgba(199, 82, 69, 0.05); }
+        }
+
+        .hot-eye-left { left: 5%; top: 0.8%; width: 25%; height: 18%; }
+        .hot-eye-right { left: 24%; top: 1%; width: 26%; height: 18%; }
+        .hot-eye-focus { left: 30%; top: 10%; width: 22%; height: 14%; }
+        .hot-objective { left: 29%; top: 46%; width: 27%; height: 16%; }
+        .hot-top-light { left: 55%; top: 46%; width: 16%; height: 10%; cursor: pointer; }
+        .hot-focus { left: 69%; top: 49%; width: 25%; height: 17%; }
+        .hot-bottom-light { left: 10%; top: 86%; width: 24%; height: 10%; cursor: pointer; }
+
+        .hardware-bar {
+            position: absolute;
+            z-index: 15;
+            min-width: 0;
+        }
+
+        .hardware-bar .bar-name {
+            position: absolute;
+            min-width: max-content;
+            padding: 3px 7px;
+            border-radius: 4px;
+            color: #fff;
+            background: rgba(23, 33, 39, 0.9);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.18);
+            font-size: 12px;
+            font-weight: 850;
+            pointer-events: none;
+        }
+
+        .hardware-range {
+            width: 100%;
+            height: 28px;
+            margin: 0;
+            padding: 0;
+            appearance: none;
+            -webkit-appearance: none;
+            background: transparent;
+            cursor: ew-resize;
+            touch-action: none;
+        }
+
+        .hardware-range::-webkit-slider-runnable-track {
+            height: 5px;
+            border: 1px solid rgba(255,255,255,0.85);
+            border-radius: 999px;
+            background: #237f95;
+            box-shadow: 0 2px 8px rgba(23,33,39,0.26);
+        }
+
+        .hardware-range::-webkit-slider-thumb {
+            width: 22px;
+            height: 22px;
+            margin-top: -9px;
+            appearance: none;
+            -webkit-appearance: none;
+            border: 3px solid #fff;
+            border-radius: 50%;
+            background: var(--amber);
+            box-shadow: 0 2px 8px rgba(23,33,39,0.32);
+        }
+
+        .hardware-range::-moz-range-track {
+            height: 5px;
+            border: 1px solid rgba(255,255,255,0.85);
+            border-radius: 999px;
+            background: #237f95;
+            box-shadow: 0 2px 8px rgba(23,33,39,0.26);
+        }
+
+        .hardware-range::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border: 3px solid #fff;
+            border-radius: 50%;
+            background: var(--amber);
+            box-shadow: 0 2px 8px rgba(23,33,39,0.32);
+        }
+
+        .hardware-bar.hint-target .hardware-range {
+            filter: drop-shadow(0 0 7px rgba(199, 82, 69, 0.9));
+        }
+
+        .bar-eye-focus {
+            left: 39%;
+            top: 9%;
+            width: 41%;
+            height: 30px;
+        }
+
+        .bar-eye-focus .hardware-range {
+            transform: rotate(-48deg);
+            transform-origin: left center;
+        }
+
+        .bar-eye-focus .hardware-range::-webkit-slider-runnable-track {
+            border-color: #565c5e;
+            background: #181b1d;
+        }
+
+        .bar-eye-focus .hardware-range::-moz-range-track {
+            border-color: #565c5e;
+            background: #181b1d;
+        }
+
+        .bar-eye-focus .bar-name {
+            left: 67%;
+            top: -78px;
+        }
+
+        .bar-eye {
+            left: 9%;
+            top: 24%;
+            width: 58%;
+        }
+
+        .bar-eye .bar-name {
+            left: 50%;
+            top: 24px;
+            transform: translateX(-50%);
+        }
+
+        .bar-eye .hardware-range::-webkit-slider-runnable-track {
+            border-color: #9e9279;
+            background: #e8dfca;
+        }
+
+        .bar-eye .hardware-range::-moz-range-track {
+            border-color: #9e9279;
+            background: #e8dfca;
+        }
+
+        .bar-focus {
+            left: 88%;
+            top: 48%;
+            width: 55%;
+            height: 30px;
+        }
+
+        .bar-focus .hardware-range {
+            transform: rotate(90deg);
+            transform-origin: left center;
+        }
+
+        .bar-focus .bar-name {
+            left: 36px;
+            top: 83px;
+        }
+
+        .bar-focus .hardware-range::-webkit-slider-runnable-track {
+            border-color: #124584;
+            background: #2266c4;
+        }
+
+        .bar-focus .hardware-range::-moz-range-track {
+            border-color: #124584;
+            background: #2266c4;
+        }
+
+        .objective-mark {
+            position: absolute;
+            z-index: 12;
+            left: 40%;
+            top: 55%;
+            min-width: 38px;
+            padding: 3px 6px;
+            border: 1px solid rgba(255,255,255,0.48);
+            border-radius: 4px;
+            color: #fff;
+            background: rgba(17, 23, 26, 0.82);
+            font-size: 12px;
+            font-weight: 900;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .base-switches {
+            position: absolute;
+            z-index: 16;
+            left: 77%;
+            top: 78%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 4px;
+            border: 1px solid rgba(23,33,39,0.28);
+            border-radius: 4px;
+            background: rgba(219, 223, 219, 0.68);
+            box-shadow: 3px 5px 8px rgba(23,33,39,0.23);
+            transform: rotate(-16deg) skewY(-2deg) scale(0.54);
+            transform-origin: top left;
+        }
+
+        .stage-axis-controls {
+            position: absolute;
+            z-index: 15;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        .axis-bar {
+            position: absolute;
+            height: 28px;
+            pointer-events: auto;
+        }
+
+        .axis-bar.x {
+            left: 31%;
+            top: 72.7%;
+            width: 22%;
+            transform: rotate(15deg);
+            transform-origin: center;
+        }
+
+        .axis-bar.y {
+            left: 32%;
+            top: 72.7%;
+            width: 20%;
+            transform: rotate(151deg);
+            transform-origin: center;
+        }
+
+        .axis-range {
+            width: 100%;
+            height: 28px;
+            margin: 0;
+            appearance: none;
+            -webkit-appearance: none;
+            background: transparent;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        .axis-range:active { cursor: grabbing; }
+
+        .axis-range::-webkit-slider-runnable-track {
+            height: 4px;
+            border: 1px solid rgba(255,255,255,0.82);
+            border-radius: 999px;
+            background: #26353a;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.36);
+        }
+
+        .axis-range::-webkit-slider-thumb {
+            width: 19px;
+            height: 19px;
+            margin-top: -8px;
+            appearance: none;
+            -webkit-appearance: none;
+            border: 3px solid #fff;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+        }
+
+        .axis-range::-moz-range-track {
+            height: 4px;
+            border: 1px solid rgba(255,255,255,0.82);
+            border-radius: 999px;
+            background: #26353a;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.36);
+        }
+
+        .axis-range::-moz-range-thumb {
+            width: 15px;
+            height: 15px;
+            border: 3px solid #fff;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+        }
+
+        .axis-bar.y .axis-range::-webkit-slider-thumb { background: var(--coral); }
+        .axis-bar.y .axis-range::-moz-range-thumb { background: var(--coral); }
+
+        .axis-name {
+            position: absolute;
+            right: -3px;
+            top: -15px;
+            width: 20px;
+            height: 20px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            color: #fff;
+            background: var(--charcoal);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.28);
+            font-size: 11px;
+            font-weight: 900;
+            pointer-events: none;
+        }
+
+        .axis-bar.y .axis-name {
+            transform: rotate(-151deg);
+        }
+
+        .axis-bar.x .axis-name {
+            left: -3px;
+            right: auto;
+            transform: rotate(-25deg);
+        }
+
+        .base-switch {
+            width: 48px;
+            height: 31px;
+            padding: 3px;
+            border: 2px solid #171a1c;
+            border-radius: 3px;
+            color: #e8ecec;
+            background: #303538;
+            box-shadow: 0 2px 3px rgba(0,0,0,0.34);
+            cursor: pointer;
+            perspective: 60px;
+        }
+
+        .rocker-face {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            place-items: center;
+            border-radius: 1px;
+            background: linear-gradient(90deg, #171a1b, #3d4244 48%, #181b1c);
+            box-shadow: inset -3px 0 4px rgba(255,255,255,0.08), inset 3px 0 4px rgba(0,0,0,0.55);
+            transform: rotateY(8deg);
+            transition: transform 120ms ease, box-shadow 120ms ease;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .base-switch.on .rocker-face {
+            transform: rotateY(-8deg);
+            box-shadow: inset 3px 0 4px rgba(255,255,255,0.08), inset -3px 0 4px rgba(0,0,0,0.62);
+        }
+
+        .base-switch.on .rocker-face span:first-child {
+            color: #ffd367;
+            text-shadow: 0 0 5px rgba(255, 198, 62, 0.72);
+        }
+
+        .base-switch.hint-target {
+            outline: 4px solid rgba(199, 82, 69, 0.42);
+            outline-offset: 3px;
+        }
+
+        .tray {
+            position: absolute;
+            z-index: 8;
+            right: clamp(18px, 4vw, 62px);
+            bottom: 50px;
+            width: min(31vw, 350px);
+            padding: 16px;
+            border: 1px solid #b7c0bc;
+            border-radius: 8px;
+            background: rgba(247, 248, 245, 0.96);
+            box-shadow: 0 14px 32px rgba(23,33,39,0.2);
+        }
+
+        .tray-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .tray-header strong { font-size: 15px; }
+        .tray-header span { color: var(--muted); font-size: 12px; }
+
+        .specimen-options {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .specimen-button {
+            min-width: 0;
+            height: 112px;
+            padding: 8px 5px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: #fff;
+            cursor: grab;
+            display: grid;
+            grid-template-rows: 68px auto;
+            align-items: center;
+            justify-items: center;
+            gap: 4px;
+            touch-action: none;
+        }
+
+        .specimen-button:active { cursor: grabbing; }
+        .specimen-button[aria-pressed="true"] {
+            border-color: var(--green);
+            box-shadow: inset 0 0 0 2px var(--green);
+            background: var(--green-soft);
+        }
+
+        .tray-letter {
+            width: 54px;
+            height: 38px;
+            display: grid;
+            place-items: center;
+            border: 1px solid #899396;
+            border-radius: 4px;
+            background: #f7f8f6;
+            font: 900 27px Georgia, serif;
+        }
+
+        .tray-leaf {
+            width: 58px;
+            height: 30px;
+            border: 1px solid #1d653a;
+            border-radius: 100% 10% 100% 10%;
+            transform: rotate(-12deg);
+            background:
+                linear-gradient(12deg, transparent 48%, rgba(234, 250, 177, 0.9) 49% 51%, transparent 52%),
+                #4a9a4e;
+        }
+
+        .tray-ant {
+            width: 62px;
+            height: 62px;
+            object-fit: contain;
+        }
+
+        .specimen-button span:last-child {
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .hardware-state {
+            position: absolute;
+            z-index: 16;
+            top: 66px;
+            left: 18px;
+            width: 350px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1px;
+            border: 1px solid rgba(23, 33, 39, 0.18);
+            border-radius: 6px;
+            overflow: hidden;
+            background: rgba(23, 33, 39, 0.18);
+        }
+
+        .hardware-state div {
+            min-width: 0;
+            padding: 8px 6px;
+            background: rgba(247, 248, 245, 0.92);
+            text-align: center;
+        }
+
+        .hardware-state span {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .hardware-state strong {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 13px;
+        }
+
+        .feedback-dock {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .feedback-message {
+            min-height: 48px;
+            padding: 11px 13px;
+            border-left: 4px solid var(--cyan);
+            background: var(--cyan-soft);
+            font-weight: 700;
+        }
+
+        .feedback-message.success {
+            border-color: var(--green);
+            background: var(--green-soft);
+        }
+
+        .feedback-message.warning {
+            border-color: var(--amber);
+            background: var(--amber-soft);
+        }
+
+        .feedback-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .live-view {
+            position: absolute;
+            z-index: 25;
+            top: 18px;
+            right: 18px;
+            width: min(55%, 720px);
+            height: 520px;
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr) auto;
+            padding: 12px;
+            overflow: hidden;
+            border: 1px solid #3b484d;
+            border-radius: 8px;
+            color: #eef6f5;
+            background: #080d10;
+            box-shadow: 0 16px 34px rgba(23,33,39,0.24);
+        }
+
+        .view-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 46px;
+        }
+
+        .view-topbar strong { font-size: 14px; }
+        .view-topbar .text-button {
+            border-color: #6f7b80;
+            color: #fff;
+            background: #252e32;
+        }
+
+        .canvas-wrap {
+            position: relative;
+            min-height: 0;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+        }
+
+        #view-canvas {
+            width: min(100%, 980px);
+            height: auto;
+            max-height: 100%;
+            display: block;
+            touch-action: none;
+        }
+
+        .view-readout {
+            min-height: 48px;
+            padding: 10px 12px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            align-items: center;
+            border-top: 1px solid #394449;
+            color: #c8d3d5;
+        }
+
+        .view-readout strong { color: #fff; }
+
+        .eye-symptoms {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .symptom-pill {
+            padding: 4px 8px;
+            border: 1px solid #58666c;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .symptom-pill.clear {
+            border-color: #3a9b7d;
+            color: #a9eed5;
+        }
+
+        .diagnosis-panel {
+            margin-top: 12px;
+            padding: 14px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: #fff;
+        }
+
+        .diagnosis-panel[hidden] { display: none; }
+
+        .diagnosis-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .diagnosis-head p {
+            margin: 0;
+            font-weight: 800;
+        }
+
+        .diagnosis-options {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .diagnosis-option {
+            min-height: 44px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--paper);
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .diagnosis-option.selected {
+            color: #fff;
+            border-color: var(--blue);
+            background: var(--blue);
+        }
+
+        .report-dialog {
+            width: min(720px, calc(100vw - 32px));
+            max-height: calc(100vh - 40px);
+            padding: 0;
+            border: 0;
+            border-radius: 8px;
+            box-shadow: 0 28px 70px rgba(0,0,0,0.34);
+        }
+
+        .report-dialog::backdrop { background: rgba(17,23,26,0.62); }
+
+        .report-header,
+        .report-body {
+            padding: 16px 18px;
+        }
+
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .report-header h2 {
+            margin: 0;
+            font-size: 19px;
+        }
+
+        .report-stats {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .report-stat {
+            padding: 10px;
+            border-top: 3px solid var(--cyan);
+            background: var(--paper-2);
+        }
+
+        .report-stat span {
+            display: block;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .report-stat strong {
+            display: block;
+            font-size: 22px;
+        }
+
+        .report-body h3 {
+            margin: 14px 0 7px;
+            font-size: 15px;
+        }
+
+        .event-list {
+            max-height: 260px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            overflow: auto;
+            border-top: 1px solid var(--line);
+        }
+
+        .event-list li {
+            padding: 8px 2px;
+            display: grid;
+            grid-template-columns: 64px 1fr;
+            gap: 10px;
+            border-bottom: 1px solid var(--line);
+            font-size: 13px;
+        }
+
+        .event-list time { color: var(--muted); }
+
+        .instruction-note {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .footer {
+            padding: 18px;
+            color: var(--muted);
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        @media (max-width: 1150px) {
+            .header-inner {
+                flex-wrap: wrap;
+            }
+
+            .brand, .header-actions { min-width: auto; }
+            .mode-tabs { order: 3; width: 100%; }
+            .mode-button { flex: 1; }
+
+            .bench-scene {
+                min-height: 1180px;
+            }
+
+            .scope-area {
+                left: 50%;
+                bottom: 178px;
+                width: min(72vw, 370px);
+                transform: translateX(-50%);
+            }
+
+            .live-view {
+                top: 18px;
+                left: 14px;
+                right: 14px;
+                width: auto;
+                height: 430px;
+            }
+
+            .hardware-state {
+                display: none;
+            }
+
+            .scene-toolbar {
+                top: 462px;
+                justify-content: flex-end;
+            }
+
+            .scene-toolbar .scene-chip:first-child {
+                display: none;
+            }
+
+            .tray {
+                left: 14px;
+                right: 14px;
+                bottom: 18px;
+                width: auto;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .header-inner, .mission-inner, .app { padding-left: 10px; padding-right: 10px; }
+            .brand { width: calc(100% - 96px); }
+            .header-actions .text-button { display: none; }
+
+            .mission-inner {
+                grid-template-columns: 1fr auto;
+            }
+
+            .mission-label { display: none; }
+            .mission-text { font-size: 14px; }
+
+            .bench-scene {
+                min-height: 1100px;
+            }
+
+            .scope-area {
+                bottom: 164px;
+                width: min(82vw, 340px);
+            }
+
+            .live-view {
+                height: 390px;
+            }
+
+            .scene-toolbar { top: 410px; }
+
+            .tray { padding: 10px; }
+            .specimen-button { height: 96px; grid-template-rows: 54px auto; }
+            .tray-ant { width: 50px; height: 50px; }
+
+            .feedback-dock {
+                grid-template-columns: 1fr;
+            }
+
+            .feedback-actions {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .diagnosis-options {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .report-stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .view-layer { padding: 8px; }
+            .view-readout { grid-template-columns: 1fr; }
+            .eye-symptoms { justify-content: flex-start; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="brand">
+                <h1>解剖顯微鏡實體操作模擬器 <small>v2.1</small></h1>
+            </div>
+            <nav class="mode-tabs" aria-label="練習模式">
+                <button class="mode-button" type="button" data-mode="free" aria-pressed="true">自由操作</button>
+                <button class="mode-button" type="button" data-mode="calibrate" aria-pressed="false">校準練習</button>
+                <button class="mode-button" type="button" data-mode="diagnose" aria-pressed="false">故障診斷</button>
+            </nav>
+            <div class="header-actions">
+                <button id="report-button" class="text-button" type="button">操作紀錄</button>
+                <button id="reset-button" class="icon-button" type="button" aria-label="重新開始" data-tooltip="重新開始">↻</button>
+            </div>
+        </div>
+    </header>
+
+    <section class="mission-bar" aria-live="polite">
+        <div class="mission-inner">
+            <span class="mission-label">目前任務</span>
+            <strong id="mission-text" class="mission-text">自由操作顯微鏡，比較不同標本與光源。</strong>
+            <span id="mission-status" class="mission-status">探索中</span>
+        </div>
+    </section>
+
+    <main class="app">
+        <section id="bench-scene" class="bench-scene" aria-label="解剖顯微鏡操作桌">
+            <div class="scene-toolbar">
+                <div id="interaction-hint" class="scene-chip">拖曳三條 bar，同步比較右側視野</div>
+                <button id="new-case-button" class="scene-chip button" type="button">更換初始狀態</button>
+            </div>
+
+            <div id="scope-area" class="scope-area">
+                <img src="assets/stereo-microscope-v1.1-cropped.png" alt="雙目解剖顯微鏡">
+                <div id="top-beam" class="top-beam"></div>
+                <div id="bottom-glow" class="bottom-glow"></div>
+                <div id="objective-mark" class="objective-mark">2×</div>
+
+                <button class="control-hotspot hot-objective" type="button" data-control="objective" data-short="轉換倍率" aria-label="切換二倍與四倍物鏡"></button>
+
+                <label class="hardware-bar bar-eye-focus" data-bar-control="eyeFocus">
+                    <span class="bar-name">眼焦調整</span>
+                    <input id="eye-focus-bar" class="hardware-range" type="range" min="0" max="100" value="25" data-range-control="eyeFocus" aria-label="眼焦調整">
+                </label>
+                <label class="hardware-bar bar-eye" data-bar-control="eye">
+                    <span class="bar-name">眼距調整</span>
+                    <input id="eye-bar" class="hardware-range" type="range" min="35" max="85" value="44" data-range-control="eye" aria-label="眼距調整">
+                </label>
+                <label class="hardware-bar bar-focus" data-bar-control="focus">
+                    <span class="bar-name">C1 調焦輪</span>
+                    <input id="focus-bar" class="hardware-range" type="range" min="0" max="100" value="18" data-range-control="focus" aria-label="C1 調焦輪">
+                </label>
+
+                <div class="base-switches" aria-label="鏡座燈源開關">
+                    <button id="top-light-switch" class="base-switch top" type="button" data-control="topLight" aria-label="上方燈開關" aria-pressed="true">
+                        <span class="rocker-face" aria-hidden="true"><span>I</span><span>O</span></span>
+                    </button>
+                    <button id="bottom-light-switch" class="base-switch bottom" type="button" data-control="bottomLight" aria-label="下方燈開關" aria-pressed="false">
+                        <span class="rocker-face" aria-hidden="true"><span>I</span><span>O</span></span>
+                    </button>
+                </div>
+
+                <div class="stage-axis-controls" aria-label="載物台標本移動控制">
+                    <label class="axis-bar x">
+                        <input id="x-axis-bar" class="axis-range" type="range" min="-90" max="90" value="0" data-axis="x" aria-label="X 軸移動">
+                    </label>
+                    <label class="axis-bar y">
+                        <input id="y-axis-bar" class="axis-range" type="range" min="-70" max="70" value="0" data-axis="y" aria-label="Y 軸移動">
+                    </label>
+                </div>
+            </div>
+
+            <div class="hardware-state" aria-label="目前硬體狀態">
+                <div><span>標本</span><strong id="state-specimen">P 字</strong></div>
+                <div><span>總倍率</span><strong id="state-mag">20X</strong></div>
+                <div><span>光源</span><strong id="state-light">上方燈</strong></div>
+            </div>
+
+            <aside class="tray" aria-label="標本托盤">
+                <div class="tray-header">
+                    <strong>標本托盤</strong>
+                    <span>拖到載物台或點選</span>
+                </div>
+                <div class="specimen-options">
+                    <button class="specimen-button" type="button" data-specimen="letter" aria-pressed="true">
+                        <span class="tray-letter">P</span>
+                        <span>P 字</span>
+                    </button>
+                    <button class="specimen-button" type="button" data-specimen="leaf" aria-pressed="false">
+                        <span class="tray-leaf"></span>
+                        <span>葉片</span>
+                    </button>
+                    <button class="specimen-button" type="button" data-specimen="ant" aria-pressed="false">
+                        <img class="tray-ant" src="assets/ant-specimen-v1.png" alt="">
+                        <span>螞蟻</span>
+                    </button>
+                </div>
+            </aside>
+
+            <section id="view-layer" class="live-view" aria-label="同步目鏡觀察視野">
+                <div class="view-topbar">
+                    <strong id="view-title">20X · P 字標本</strong>
+                    <span class="symptom-pill clear">即時視野</span>
+                </div>
+                <div class="canvas-wrap">
+                    <canvas id="view-canvas" width="980" height="590" role="img" aria-label="雙目解剖顯微鏡觀察視野"></canvas>
+                </div>
+                <div class="view-readout">
+                    <strong id="view-symptom">觀察視野中的清晰度、亮度與重合程度。</strong>
+                    <div id="eye-symptoms" class="eye-symptoms"></div>
+                </div>
+            </section>
+        </section>
+
+        <div class="feedback-dock">
+            <div id="feedback-message" class="feedback-message" aria-live="polite">拖曳機身旁的 C1、眼焦或眼距 bar，右側視野會立即改變。</div>
+            <div class="feedback-actions">
+                <button id="hint-button" class="text-button" type="button">取得提示</button>
+                <button id="check-button" class="text-button primary" type="button">檢查目前狀態</button>
+            </div>
+        </div>
+
+        <section id="diagnosis-panel" class="diagnosis-panel" hidden>
+            <div class="diagnosis-head">
+                <p>先判斷造成目前觀察問題的主要原因</p>
+                <span id="diagnosis-feedback" class="instruction-note">觀察後再選擇</span>
+            </div>
+            <div class="diagnosis-options">
+                <button class="diagnosis-option" type="button" data-diagnosis="focus">C1 焦距</button>
+                <button class="diagnosis-option" type="button" data-diagnosis="eyeFocus">眼焦調整</button>
+                <button class="diagnosis-option" type="button" data-diagnosis="eye">眼距調整</button>
+                <button class="diagnosis-option" type="button" data-diagnosis="light">光源選擇</button>
+            </div>
+        </section>
+    </main>
+
+    <dialog id="report-dialog" class="report-dialog">
+        <div class="report-header">
+            <h2>本次操作紀錄</h2>
+            <button id="close-report-button" class="icon-button" type="button" aria-label="關閉操作紀錄">×</button>
+        </div>
+        <div class="report-body">
+            <div class="report-stats">
+                <div class="report-stat"><span>操作次數</span><strong id="report-actions">0</strong></div>
+                <div class="report-stat"><span>視野校正</span><strong id="report-views">0</strong></div>
+                <div class="report-stat"><span>提示次數</span><strong id="report-hints">0</strong></div>
+                <div class="report-stat"><span>無效調整</span><strong id="report-missteps">0</strong></div>
+                <div class="report-stat"><span>診斷作答</span><strong id="report-diagnoses">0</strong></div>
+            </div>
+            <p id="report-summary" class="instruction-note">尚未累積足夠操作資料。</p>
+            <h3>最近操作</h3>
+            <ol id="event-list" class="event-list"></ol>
+        </div>
+    </dialog>
+
+    <img id="ant-specimen-image" src="assets/ant-specimen-v1.png" alt="" hidden>
+    <footer class="footer">© 2026 林顯豪規劃設計｜解剖顯微鏡實體操作模擬器｜v2.1</footer>
+
+    <script>
+        const TARGETS = {
+            focus2x: 42,
+            focus4x: 56,
+            eyeFocus: 58,
+            eye: 60
+        };
+
+        const CASES = [
+            {
+                id: "focus",
+                specimen: "letter",
+                objective: "2x",
+                focus: 14,
+                eyeFocus: 58,
+                eye: 60,
+                topLight: true,
+                bottomLight: false,
+                mission: "雙眼視野都模糊。判斷原因並恢復清晰影像。"
+            },
+            {
+                id: "eyeFocus",
+                specimen: "letter",
+                objective: "2x",
+                focus: 42,
+                eyeFocus: 19,
+                eye: 60,
+                topLight: true,
+                bottomLight: false,
+                mission: "左眼清楚、右眼模糊。判斷原因並校正兩眼。"
+            },
+            {
+                id: "eye",
+                specimen: "letter",
+                objective: "2x",
+                focus: 42,
+                eyeFocus: 58,
+                eye: 40,
+                topLight: true,
+                bottomLight: false,
+                mission: "兩個視野無法融合。判斷原因並形成單一視野。"
+            },
+            {
+                id: "light",
+                specimen: "ant",
+                objective: "2x",
+                focus: 42,
+                eyeFocus: 58,
+                eye: 60,
+                topLight: false,
+                bottomLight: true,
+                mission: "螞蟻細節不易辨識。判斷原因並選擇適合的照明。"
+            },
+            {
+                id: "light",
+                specimen: "leaf",
+                objective: "4x",
+                focus: 56,
+                eyeFocus: 58,
+                eye: 60,
+                topLight: true,
+                bottomLight: false,
+                mission: "需要觀察透亮的細葉脈。判斷並調整照明方式。"
+            }
+        ];
+
+        const state = {
+            mode: "free",
+            specimen: "letter",
+            objective: "2x",
+            focus: 18,
+            eyeFocus: 25,
+            eye: 44,
+            topLight: true,
+            bottomLight: false,
+            sampleX: 0,
+            sampleY: 0,
+            observing: true,
+            currentCase: null,
+            diagnosisChoice: null,
+            diagnosisCorrect: false,
+            hintLevel: 0,
+            complete: false,
+            stats: {
+                actions: 0,
+                views: 0,
+                hints: 0,
+                missteps: 0,
+                diagnoses: 0,
+                startedAt: Date.now()
+            },
+            events: []
+        };
+
+        const dom = {
+            bench: document.getElementById("bench-scene"),
+            scopeArea: document.getElementById("scope-area"),
+            viewLayer: document.getElementById("view-layer"),
+            canvas: document.getElementById("view-canvas"),
+            antImage: document.getElementById("ant-specimen-image"),
+            xAxisBar: document.getElementById("x-axis-bar"),
+            yAxisBar: document.getElementById("y-axis-bar"),
+            topBeam: document.getElementById("top-beam"),
+            bottomGlow: document.getElementById("bottom-glow"),
+            objectiveMark: document.getElementById("objective-mark"),
+            topLightSwitch: document.getElementById("top-light-switch"),
+            bottomLightSwitch: document.getElementById("bottom-light-switch"),
+            stateSpecimen: document.getElementById("state-specimen"),
+            stateMag: document.getElementById("state-mag"),
+            stateLight: document.getElementById("state-light"),
+            missionText: document.getElementById("mission-text"),
+            missionStatus: document.getElementById("mission-status"),
+            feedback: document.getElementById("feedback-message"),
+            viewTitle: document.getElementById("view-title"),
+            viewSymptom: document.getElementById("view-symptom"),
+            eyeSymptoms: document.getElementById("eye-symptoms"),
+            diagnosisPanel: document.getElementById("diagnosis-panel"),
+            diagnosisFeedback: document.getElementById("diagnosis-feedback"),
+            reportDialog: document.getElementById("report-dialog"),
+            eventList: document.getElementById("event-list")
+        };
+
+        const ctx = dom.canvas.getContext("2d");
+        const blurCanvas = document.createElement("canvas");
+        const blurCtx = blurCanvas.getContext("2d");
+        let drag = null;
+        let lastCaseIndex = -1;
+        const barStartDistances = new WeakMap();
+
+        dom.focusBar = document.getElementById("focus-bar");
+        dom.eyeFocusBar = document.getElementById("eye-focus-bar");
+        dom.eyeBar = document.getElementById("eye-bar");
+
+        function clamp(value, min, max) {
+            return Math.max(min, Math.min(max, value));
+        }
+
+        function specimenName() {
+            if (state.specimen === "letter") return "P 字標本";
+            if (state.specimen === "leaf") return "葉片標本";
+            return "螞蟻標本";
+        }
+
+        function lightName() {
+            if (state.topLight && state.bottomLight) return "上下燈";
+            if (state.topLight) return "上方燈";
+            if (state.bottomLight) return "下方燈";
+            return "未開燈";
+        }
+
+        function totalMag() {
+            return state.objective === "2x" ? "20X" : "40X";
+        }
+
+        function focusTarget() {
+            return state.objective === "2x" ? TARGETS.focus2x : TARGETS.focus4x;
+        }
+
+        function c1FocusBlur() {
+            const diff = Math.abs(state.focus - focusTarget());
+            if (diff <= 3) return 0;
+            if (diff <= 10) return 2 + (diff - 3) * 0.35;
+            return 5 + (diff - 10) * 0.55;
+        }
+
+        function eyeFocusBlur() {
+            const diff = Math.abs(state.eyeFocus - TARGETS.eyeFocus);
+            if (diff <= 3) return 0;
+            if (diff <= 10) return 1.5 + (diff - 3) * 0.3;
+            return 4 + (diff - 10) * 0.4;
+        }
+
+        function focusBlur(eye = "merged") {
+            const left = c1FocusBlur();
+            if (eye === "left") return left;
+            const right = left + eyeFocusBlur();
+            if (eye === "right") return right;
+            return Math.max(left, right * 0.82);
+        }
+
+        function isLeftFocused() {
+            return focusBlur("left") < 1.2;
+        }
+
+        function isRightFocused() {
+            return focusBlur("right") < 1.2;
+        }
+
+        function isFocused() {
+            return isLeftFocused() && isRightFocused();
+        }
+
+        function isEyeAligned() {
+            return Math.abs(state.eye - TARGETS.eye) <= 2;
+        }
+
+        function lightingIsSuitable() {
+            if (state.specimen === "ant") return state.topLight;
+            if (state.specimen === "leaf" && state.mode === "diagnose" && state.currentCase?.specimen === "leaf") {
+                return state.bottomLight && !state.topLight;
+            }
+            return state.topLight || state.bottomLight;
+        }
+
+        function isCaseFixed() {
+            if (!state.currentCase) return false;
+            if (state.currentCase.id === "focus") return isLeftFocused();
+            if (state.currentCase.id === "eyeFocus") return isRightFocused();
+            if (state.currentCase.id === "eye") return isEyeAligned();
+            if (state.currentCase.specimen === "ant") return state.topLight;
+            return state.bottomLight && !state.topLight;
+        }
+
+        function calibrationComplete() {
+            return isFocused() && isEyeAligned() && (state.topLight || state.bottomLight);
+        }
+
+        function formatTime(timestamp) {
+            const seconds = Math.max(0, Math.round((timestamp - state.stats.startedAt) / 1000));
+            const minutes = Math.floor(seconds / 60);
+            const rest = String(seconds % 60).padStart(2, "0");
+            return `${minutes}:${rest}`;
+        }
+
+        function logAction(type, label, count = true) {
+            if (count) state.stats.actions += 1;
+            state.events.unshift({
+                time: Date.now(),
+                type,
+                label
+            });
+            state.events = state.events.slice(0, 30);
+        }
+
+        function setFeedback(message, kind = "") {
+            dom.feedback.textContent = message;
+            dom.feedback.className = "feedback-message";
+            if (kind) dom.feedback.classList.add(kind);
+        }
+
+        function clearTargetHints() {
+            document.querySelectorAll(".hint-target").forEach((element) => {
+                element.classList.remove("hint-target");
+            });
+        }
+
+        function syncStageAxes() {
+            dom.xAxisBar.value = state.sampleX;
+            dom.yAxisBar.value = state.sampleY;
+        }
+
+        function updateMission() {
+            if (state.mode === "free") {
+                dom.missionText.textContent = "自由操作顯微鏡，比較不同標本、倍率與光源。";
+                dom.missionStatus.textContent = "探索中";
+                dom.missionStatus.classList.remove("complete");
+                return;
+            }
+
+            if (state.mode === "calibrate") {
+                dom.missionText.textContent = "不依賴數值提示，完成雙眼清晰且視野重合的校準。";
+                state.complete = calibrationComplete();
+            } else if (state.currentCase) {
+                dom.missionText.textContent = state.currentCase.mission;
+                state.complete = state.diagnosisCorrect && isCaseFixed();
+            }
+
+            dom.missionStatus.textContent = state.complete ? "任務完成" : "進行中";
+            dom.missionStatus.classList.toggle("complete", state.complete);
+        }
+
+        function updateHardware() {
+            dom.topBeam.classList.toggle("on", state.topLight);
+            dom.bottomGlow.classList.toggle("on", state.bottomLight);
+            dom.topLightSwitch.classList.toggle("on", state.topLight);
+            dom.bottomLightSwitch.classList.toggle("on", state.bottomLight);
+            dom.topLightSwitch.setAttribute("aria-pressed", String(state.topLight));
+            dom.bottomLightSwitch.setAttribute("aria-pressed", String(state.bottomLight));
+            syncStageAxes();
+            dom.objectiveMark.textContent = state.objective === "2x" ? "2×" : "4×";
+            dom.focusBar.value = state.focus;
+            dom.eyeFocusBar.value = state.eyeFocus;
+            dom.eyeBar.value = state.eye;
+            dom.stateSpecimen.textContent = specimenName().replace("標本", "");
+            dom.stateMag.textContent = totalMag();
+            dom.stateLight.textContent = lightName();
+            dom.viewTitle.textContent = `${totalMag()} · ${specimenName()}`;
+
+            document.querySelectorAll(".specimen-button").forEach((button) => {
+                button.setAttribute("aria-pressed", String(button.dataset.specimen === state.specimen));
+            });
+            document.querySelectorAll(".mode-button").forEach((button) => {
+                button.setAttribute("aria-pressed", String(button.dataset.mode === state.mode));
+            });
+        }
+
+        function updateViewSymptoms() {
+            const symptoms = [];
+            if (isEyeAligned()) {
+                symptoms.push({ label: "視野已融合", clear: true });
+            } else {
+                symptoms.push({ label: "視野未融合", clear: false });
+            }
+            symptoms.push({ label: `左眼${isLeftFocused() ? "清晰" : "模糊"}`, clear: isLeftFocused() });
+            symptoms.push({ label: `右眼${isRightFocused() ? "清晰" : "模糊"}`, clear: isRightFocused() });
+
+            dom.eyeSymptoms.innerHTML = "";
+            symptoms.forEach((item) => {
+                const span = document.createElement("span");
+                span.className = `symptom-pill${item.clear ? " clear" : ""}`;
+                span.textContent = item.label;
+                dom.eyeSymptoms.appendChild(span);
+            });
+
+            if (!state.topLight && !state.bottomLight) {
+                dom.viewSymptom.textContent = "視野光線不足，標本細節難以判讀。";
+            } else if (!isLeftFocused()) {
+                dom.viewSymptom.textContent = "左右兩眼都呈現模糊影像。";
+            } else if (!isRightFocused()) {
+                dom.viewSymptom.textContent = "左眼清晰，但右眼仍然模糊。";
+            } else if (!isEyeAligned()) {
+                dom.viewSymptom.textContent = "兩眼都清晰，但左右視野尚未融合。";
+            } else if (state.specimen === "ant" && !state.topLight) {
+                dom.viewSymptom.textContent = "螞蟻呈現暗色輪廓，表面構造不明顯。";
+            } else if (state.specimen === "leaf" && state.bottomLight && !state.topLight) {
+                dom.viewSymptom.textContent = "葉片透亮，可見主脈與更細的分枝葉脈。";
+            } else if (state.specimen === "leaf" && state.topLight && !state.bottomLight) {
+                dom.viewSymptom.textContent = "葉片表面色澤與凹凸較明顯。";
+            } else {
+                dom.viewSymptom.textContent = "視野清晰，可觀察標本表面與立體輪廓。";
+            }
+        }
+
+        function render() {
+            updateHardware();
+            updateMission();
+            updateViewSymptoms();
+            drawCanvas();
+            if (state.complete) {
+                setFeedback(
+                    state.mode === "diagnose"
+                        ? "已正確判斷原因並修復目前問題。"
+                        : "雙眼視野已清晰並完成融合。",
+                    "success"
+                );
+            }
+        }
+
+        function setSpecimen(specimen) {
+            state.specimen = specimen;
+            state.sampleX = 0;
+            state.sampleY = 0;
+            syncStageAxes();
+            logAction("specimen", `換上${specimenName()}`);
+            setFeedback(`已將${specimenName()}放上載物台。`);
+            render();
+        }
+
+        function setObjective() {
+            state.objective = state.objective === "2x" ? "4x" : "2x";
+            logAction("objective", `轉換為${state.objective === "2x" ? "2 倍" : "4 倍"}物鏡`);
+            setFeedback(`物鏡已切換，總倍率為 ${totalMag()}；改變倍率後通常需要重新對焦。`, "warning");
+            render();
+        }
+
+        function toggleLight(which) {
+            if (which === "topLight") state.topLight = !state.topLight;
+            if (which === "bottomLight") state.bottomLight = !state.bottomLight;
+            logAction("light", `${which === "topLight" ? "上方燈" : "下方燈"}${state[which] ? "開啟" : "關閉"}`);
+            setFeedback(`${which === "topLight" ? "上方燈" : "下方燈"}已${state[which] ? "開啟" : "關閉"}。`);
+            render();
+        }
+
+        function adjustControl(control, delta, countAction = false) {
+            const before = {
+                focus: Math.abs(state.focus - focusTarget()),
+                eyeFocus: Math.abs(state.eyeFocus - TARGETS.eyeFocus),
+                eye: Math.abs(state.eye - TARGETS.eye)
+            };
+
+            if (control === "focus") state.focus = clamp(state.focus + delta, 0, 100);
+            if (control === "eyeFocus") state.eyeFocus = clamp(state.eyeFocus + delta, 0, 100);
+            if (control === "eye") state.eye = clamp(state.eye + delta, 35, 85);
+
+            const after = control === "focus"
+                ? Math.abs(state.focus - focusTarget())
+                : control === "eyeFocus"
+                    ? Math.abs(state.eyeFocus - TARGETS.eyeFocus)
+                    : Math.abs(state.eye - TARGETS.eye);
+
+            if (countAction) {
+                const labels = {
+                    focus: "轉動 C1 調焦輪",
+                    eyeFocus: "轉動眼焦調整環",
+                    eye: "調整左右目鏡距離"
+                };
+                logAction(control, labels[control]);
+                if (after > before[control] + 1) state.stats.missteps += 1;
+            }
+            render();
+        }
+
+        function controlDistance(control) {
+            if (control === "focus") return Math.abs(state.focus - focusTarget());
+            if (control === "eyeFocus") return Math.abs(state.eyeFocus - TARGETS.eyeFocus);
+            return Math.abs(state.eye - TARGETS.eye);
+        }
+
+        function beginBarAdjustment(event) {
+            const control = event.currentTarget.dataset.rangeControl;
+            if (!barStartDistances.has(event.currentTarget)) {
+                barStartDistances.set(event.currentTarget, controlDistance(control));
+            }
+        }
+
+        function updateFromBar(event) {
+            const control = event.currentTarget.dataset.rangeControl;
+            if (!barStartDistances.has(event.currentTarget)) {
+                barStartDistances.set(event.currentTarget, controlDistance(control));
+            }
+            state[control] = Number(event.currentTarget.value);
+            render();
+        }
+
+        function finishBarAdjustment(event) {
+            const control = event.currentTarget.dataset.rangeControl;
+            const initialDistance = barStartDistances.get(event.currentTarget);
+            const finalDistance = controlDistance(control);
+            const labels = {
+                focus: "拖曳 C1 調焦 bar",
+                eyeFocus: "拖曳眼焦調整 bar",
+                eye: "拖曳眼距調整 bar"
+            };
+            logAction(control, labels[control]);
+            state.stats.views += 1;
+            if (typeof initialDistance === "number" && finalDistance > initialDistance + 1) {
+                state.stats.missteps += 1;
+            }
+            barStartDistances.delete(event.currentTarget);
+            render();
+        }
+
+        function updateStageAxis(event) {
+            const value = Number(event.currentTarget.value);
+            if (event.currentTarget.dataset.axis === "x") {
+                state.sampleX = value;
+            } else {
+                state.sampleY = value;
+            }
+            render();
+        }
+
+        function finishStageAxis(event) {
+            const axis = event.currentTarget.dataset.axis.toUpperCase();
+            logAction("sample", `拖曳載物台 ${axis} 軸 bar`);
+            state.stats.views += 1;
+            render();
+        }
+
+        function startDrag(event, control) {
+            event.preventDefault();
+            const side = Number(event.currentTarget.dataset.side || 1);
+            const initialDistance = control === "focus"
+                ? Math.abs(state.focus - focusTarget())
+                : control === "eyeFocus"
+                    ? Math.abs(state.eyeFocus - TARGETS.eyeFocus)
+                    : Math.abs(state.eye - TARGETS.eye);
+            drag = {
+                type: control,
+                pointerId: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                side,
+                initialDistance,
+                changed: false
+            };
+            event.currentTarget.setPointerCapture(event.pointerId);
+            event.currentTarget.classList.add("active");
+        }
+
+        function moveControlDrag(event) {
+            if (!drag || drag.pointerId !== event.pointerId) return;
+            const dx = event.clientX - drag.x;
+            const dy = event.clientY - drag.y;
+            let delta = 0;
+            if (drag.type === "eye") {
+                delta = dx * drag.side * 0.32;
+            } else {
+                delta = (dx - dy) * 0.2;
+            }
+            if (Math.abs(delta) >= 0.2) {
+                adjustControl(drag.type, delta, false);
+                drag.changed = true;
+                drag.x = event.clientX;
+                drag.y = event.clientY;
+            }
+        }
+
+        function endControlDrag(event) {
+            if (!drag || drag.pointerId !== event.pointerId) return;
+            event.currentTarget.classList.remove("active");
+            if (drag.changed) {
+                const labels = {
+                    focus: "轉動 C1 調焦輪",
+                    eyeFocus: "轉動眼焦調整環",
+                    eye: "調整左右目鏡距離"
+                };
+                const finalDistance = drag.type === "focus"
+                    ? Math.abs(state.focus - focusTarget())
+                    : drag.type === "eyeFocus"
+                        ? Math.abs(state.eyeFocus - TARGETS.eyeFocus)
+                        : Math.abs(state.eye - TARGETS.eye);
+                logAction(drag.type, labels[drag.type]);
+                if (finalDistance > drag.initialDistance + 1) state.stats.missteps += 1;
+            }
+            drag = null;
+        }
+
+        function moveSample(dx, dy, count = true) {
+            state.sampleX = clamp(state.sampleX + dx, -90, 90);
+            state.sampleY = clamp(state.sampleY + dy, -70, 70);
+            if (count) logAction("sample", "移動載物台標本");
+            render();
+        }
+
+        function startSampleDrag(event) {
+            event.preventDefault();
+            drag = {
+                type: "sample",
+                pointerId: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                changed: false
+            };
+            event.currentTarget.setPointerCapture(event.pointerId);
+        }
+
+        function moveSampleDrag(event) {
+            if (!drag || drag.type !== "sample" || drag.pointerId !== event.pointerId) return;
+            const dx = event.clientX - drag.x;
+            const dy = event.clientY - drag.y;
+            if (Math.abs(dx) + Math.abs(dy) > 1) {
+                state.sampleX = clamp(state.sampleX + dx * 0.55, -90, 90);
+                state.sampleY = clamp(state.sampleY + dy * 0.55, -70, 70);
+                drag.x = event.clientX;
+                drag.y = event.clientY;
+                drag.changed = true;
+                render();
+            }
+        }
+
+        function endSampleDrag(event) {
+            if (!drag || drag.type !== "sample" || drag.pointerId !== event.pointerId) return;
+            if (drag.changed) logAction("sample", "拖曳載物台標本");
+            drag = null;
+        }
+
+        function openView() {
+            drawCanvas();
+        }
+
+        function closeView() {
+            drawCanvas();
+        }
+
+        function applyDefocusBlur(cx, cy, radius, amount) {
+            if (amount < 0.35) return;
+
+            const size = Math.ceil(radius * 2);
+            const sourceX = Math.round(cx - radius);
+            const sourceY = Math.round(cy - radius);
+            const reduction = clamp(1 + amount * 0.55, 1.3, 9);
+            const reducedSize = Math.max(28, Math.round(size / reduction));
+
+            if (blurCanvas.width !== reducedSize || blurCanvas.height !== reducedSize) {
+                blurCanvas.width = reducedSize;
+                blurCanvas.height = reducedSize;
+            } else {
+                blurCtx.clearRect(0, 0, reducedSize, reducedSize);
+            }
+
+            blurCtx.imageSmoothingEnabled = true;
+            blurCtx.imageSmoothingQuality = "high";
+            blurCtx.drawImage(
+                dom.canvas,
+                sourceX,
+                sourceY,
+                size,
+                size,
+                0,
+                0,
+                reducedSize,
+                reducedSize
+            );
+
+            ctx.clearRect(sourceX, sourceY, size, size);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(
+                blurCanvas,
+                0,
+                0,
+                reducedSize,
+                reducedSize,
+                sourceX,
+                sourceY,
+                size,
+                size
+            );
+        }
+
+        function drawLens(cx, cy, radius, eyeShift, eye) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.clip();
+
+            const top = state.topLight;
+            const bottom = state.bottomLight;
+            const noLight = !top && !bottom;
+            const both = top && bottom;
+            const lightX = top ? cx + radius * 0.38 : cx;
+            const lightY = top ? cy - radius * 0.42 : cy - 18;
+            const gradient = ctx.createRadialGradient(lightX, lightY, 10, cx, cy, radius * 1.16);
+            if (noLight) {
+                gradient.addColorStop(0, "#11181c");
+                gradient.addColorStop(1, "#020405");
+            } else if (bottom && !top) {
+                gradient.addColorStop(0, "#e9f8f4");
+                gradient.addColorStop(0.52, "#82b6b4");
+                gradient.addColorStop(1, "#15292b");
+            } else if (top && !bottom) {
+                gradient.addColorStop(0, "#9ba676");
+                gradient.addColorStop(0.48, "#4a6037");
+                gradient.addColorStop(1, "#101b10");
+            } else {
+                gradient.addColorStop(0, "#eef0cf");
+                gradient.addColorStop(0.55, "#6f834d");
+                gradient.addColorStop(1, "#152219");
+            }
+            ctx.fillStyle = gradient;
+            ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+            ctx.save();
+            ctx.translate(cx + state.sampleX * 1.1 + eyeShift, cy + state.sampleY * 1.05);
+            const scale = state.objective === "2x" ? 1 : 1.72;
+            ctx.scale(scale, scale);
+            if (state.specimen === "letter") drawLetterSpecimen(top, bottom, both);
+            if (state.specimen === "leaf") drawLeafSpecimen(top, bottom, both, eye === "merged" && isFocused());
+            if (state.specimen === "ant") drawAntSpecimen(top, bottom, eye === "merged" && isFocused());
+            ctx.restore();
+
+            applyDefocusBlur(cx, cy, radius, noLight ? 8 : focusBlur(eye));
+
+            if (noLight) {
+                ctx.fillStyle = "rgba(0,0,0,0.64)";
+                ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+            }
+
+            if (eye !== "merged") {
+                ctx.fillStyle = "rgba(255,255,255,0.035)";
+                ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+            }
+            ctx.restore();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = eye === "merged" ? "rgba(108, 220, 184, 0.82)" : "rgba(236, 244, 244, 0.35)";
+            ctx.lineWidth = 6;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius - 11, 0, Math.PI * 2);
+            ctx.strokeStyle = "rgba(0, 0, 0, 0.42)";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+
+        function drawLetterSpecimen(top, bottom, both) {
+            ctx.save();
+            ctx.rotate(-0.04);
+            ctx.fillStyle = bottom ? "rgba(248, 250, 247, 0.95)" : "rgba(224, 230, 227, 0.92)";
+            ctx.strokeStyle = "rgba(56, 67, 70, 0.86)";
+            ctx.lineWidth = 3;
+            roundRect(-78, -48, 156, 96, 7, true, true);
+            ctx.fillStyle = bottom ? "rgba(70, 148, 169, 0.12)" : "rgba(20, 125, 98, 0.09)";
+            ctx.fillRect(-58, -32, 116, 64);
+            ctx.font = "900 78px Georgia, serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "#151c20";
+            ctx.fillText("P", 0, 4);
+            if (top) {
+                ctx.strokeStyle = "rgba(255,255,255,0.55)";
+                ctx.beginPath();
+                ctx.moveTo(-64, -34);
+                ctx.lineTo(62, -34);
+                ctx.stroke();
+            }
+            if (both) {
+                ctx.fillStyle = "rgba(255, 242, 184, 0.12)";
+                ctx.fillRect(-78, -48, 156, 96);
+            }
+            ctx.restore();
+        }
+
+        function drawAntSpecimen(top, bottom, stereo) {
+            ctx.save();
+            ctx.rotate(0.34);
+            ctx.scale(2, 2);
+            if (stereo && top) {
+                ctx.shadowColor = "rgba(0, 0, 0, 0.76)";
+                ctx.shadowBlur = 18;
+                ctx.shadowOffsetX = 10;
+                ctx.shadowOffsetY = 12;
+            }
+            if (dom.antImage.complete && dom.antImage.naturalWidth > 0) {
+                ctx.globalAlpha = top ? 1 : bottom ? 0.58 : 0.38;
+                ctx.drawImage(dom.antImage, -112, -112, 224, 224);
+            }
+            ctx.restore();
+        }
+
+        function drawLeafSpecimen(top, bottom, both, stereo) {
+            ctx.save();
+            ctx.rotate(-0.22);
+            ctx.scale(2, 2);
+            ctx.beginPath();
+            ctx.moveTo(-126, 0);
+            ctx.bezierCurveTo(-78, -82, 72, -92, 134, 0);
+            ctx.bezierCurveTo(76, 92, -79, 82, -126, 0);
+            ctx.closePath();
+            ctx.fillStyle = bottom ? "rgba(143, 205, 86, 0.64)" : "rgba(67, 148, 66, 0.96)";
+            if (stereo && top) {
+                ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+                ctx.shadowBlur = 18;
+                ctx.shadowOffsetX = 10;
+                ctx.shadowOffsetY = 13;
+            }
+            ctx.fill();
+            ctx.shadowColor = "rgba(0,0,0,0)";
+            ctx.strokeStyle = "rgba(22, 75, 37, 0.94)";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            drawLeafVeins(bottom, both);
+            if (bottom) drawBacklitGlow(both);
+            ctx.restore();
+        }
+
+        function drawLeafVeins(bottom, both) {
+            ctx.save();
+            const primary = bottom ? "rgba(247,255,204,0.96)" : "rgba(208,237,144,0.72)";
+            const tertiary = bottom ? "rgba(232,255,190,0.75)" : "rgba(188,224,126,0.52)";
+            const quaternary = bottom ? "rgba(220,250,176,0.54)" : "rgba(174,211,116,0.38)";
+            ctx.lineCap = "round";
+            ctx.shadowColor = bottom ? "rgba(245,255,198,0.72)" : "transparent";
+            ctx.shadowBlur = bottom ? 10 : 0;
+            ctx.strokeStyle = primary;
+            ctx.lineWidth = bottom ? 4.2 : 2.7;
+            ctx.beginPath();
+            ctx.moveTo(-115, 0);
+            ctx.bezierCurveTo(-62, -3, 50, 1, 126, 0);
+            ctx.stroke();
+
+            const starts = [-91, -66, -40, -14, 15, 43, 70];
+            for (const startX of starts) {
+                for (const side of [-1, 1]) {
+                    const height = 58 - Math.abs(startX) * 0.18;
+                    const endX = startX + 31;
+                    const endY = side * height;
+                    ctx.strokeStyle = primary;
+                    ctx.lineWidth = bottom ? 2.2 : 1.45;
+                    ctx.beginPath();
+                    ctx.moveTo(startX, 0);
+                    ctx.quadraticCurveTo(startX + 15, side * height * 0.46, endX, endY);
+                    ctx.stroke();
+
+                    for (const t of [0.28, 0.52, 0.76]) {
+                        const sx = startX + (endX - startX) * t;
+                        const sy = endY * t;
+                        const tx = sx + 18;
+                        const ty = sy + side * (8 + t * 5);
+                        ctx.strokeStyle = tertiary;
+                        ctx.lineWidth = bottom ? 1.2 : 0.8;
+                        ctx.beginPath();
+                        ctx.moveTo(sx, sy);
+                        ctx.quadraticCurveTo(sx + 8, sy + side * 3, tx, ty);
+                        ctx.stroke();
+
+                        ctx.strokeStyle = quaternary;
+                        ctx.lineWidth = bottom ? 0.78 : 0.52;
+                        ctx.beginPath();
+                        ctx.moveTo(sx + 7, sy + side * 3);
+                        ctx.lineTo(sx + 13, sy - side * 3);
+                        ctx.moveTo(sx + 11, sy + side * 6);
+                        ctx.lineTo(sx + 18, sy + side * 1);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            if (both) {
+                ctx.globalAlpha = 0.16;
+                ctx.lineWidth = 7;
+                ctx.strokeStyle = "#fff2a9";
+                ctx.beginPath();
+                ctx.moveTo(-112, 0);
+                ctx.bezierCurveTo(-44, 2, 48, 0, 122, 0);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawBacklitGlow(both) {
+            ctx.save();
+            ctx.globalCompositeOperation = "screen";
+            const glow = ctx.createRadialGradient(10, -8, 4, 10, -8, 124);
+            glow.addColorStop(0, both ? "rgba(255,255,202,0.38)" : "rgba(231,255,194,0.78)");
+            glow.addColorStop(0.45, "rgba(151,218,113,0.27)");
+            glow.addColorStop(1, "rgba(151,218,113,0)");
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 128, 80, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function roundRect(x, y, width, height, radius, fill, stroke) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            if (fill) ctx.fill();
+            if (stroke) ctx.stroke();
+        }
+
+        function drawCanvas() {
+            ctx.clearRect(0, 0, dom.canvas.width, dom.canvas.height);
+            ctx.fillStyle = "#060a0c";
+            ctx.fillRect(0, 0, dom.canvas.width, dom.canvas.height);
+
+            const centerY = 288;
+            if (isEyeAligned()) {
+                drawLens(490, centerY, 235, 0, "merged");
+                if (isFocused() && state.topLight) {
+                    const shadow = ctx.createRadialGradient(445, 245, 20, 490, centerY, 228);
+                    shadow.addColorStop(0, "rgba(255,255,255,0.08)");
+                    shadow.addColorStop(0.62, "rgba(0,0,0,0)");
+                    shadow.addColorStop(1, "rgba(0,0,0,0.34)");
+                    ctx.fillStyle = shadow;
+                    ctx.beginPath();
+                    ctx.arc(490, centerY, 228, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                const distance = Math.abs(state.eye - TARGETS.eye);
+                const separation = clamp(176 + distance * 7.2, 194, 340);
+                const leftX = 490 - separation / 2;
+                const rightX = 490 + separation / 2;
+                drawLens(leftX, centerY, 190, -4, "left");
+                drawLens(rightX, centerY, 190, 4, "right");
+            }
+        }
+
+        function chooseDiagnosis(choice) {
+            state.diagnosisChoice = choice;
+            state.diagnosisCorrect = choice === state.currentCase?.id;
+            state.stats.diagnoses += 1;
+            document.querySelectorAll(".diagnosis-option").forEach((button) => {
+                button.classList.toggle("selected", button.dataset.diagnosis === choice);
+            });
+            const diagnosisNames = {
+                focus: "C1 焦距",
+                eyeFocus: "眼焦調整",
+                eye: "眼距調整",
+                light: "光源選擇"
+            };
+            logAction("diagnosis", `判斷主要原因：${diagnosisNames[choice]}`);
+            if (state.diagnosisCorrect) {
+                dom.diagnosisFeedback.textContent = "原因判斷正確，請操作機器排除問題";
+                setFeedback("主要原因判斷正確，接著以實際操作排除問題。", "success");
+            } else {
+                dom.diagnosisFeedback.textContent = "判斷不符目前症狀，可再次觀察或修正";
+                setFeedback("這項判斷無法完整解釋目前症狀，請重新觀察左右眼與照明。", "warning");
+            }
+            render();
+        }
+
+        function currentProblemControl() {
+            if (!state.topLight && !state.bottomLight) return "topLight";
+            if (!isLeftFocused()) return "focus";
+            if (!isRightFocused()) return "eyeFocus";
+            if (!isEyeAligned()) return "eye";
+            if (!lightingIsSuitable()) return state.specimen === "leaf" ? "bottomLight" : "topLight";
+            return null;
+        }
+
+        function requestHint() {
+            state.hintLevel = Math.min(3, state.hintLevel + 1);
+            state.stats.hints += 1;
+            logAction("hint", `使用第 ${state.hintLevel} 層提示`, false);
+            clearTargetHints();
+            const problem = currentProblemControl();
+
+            const symptomMessages = {
+                focus: "症狀提示：左右兩眼都模糊，問題發生在兩眼共用的成像路徑。",
+                eyeFocus: "症狀提示：左眼已清楚，只有右眼仍然模糊。",
+                eye: "症狀提示：兩眼都清晰，但圓形視野彼此分離。",
+                topLight: "症狀提示：目前標本表面缺乏足夠照明。",
+                bottomLight: "症狀提示：需要讓光線穿過葉片，才能提高細葉脈對比。"
+            };
+            const conceptMessages = {
+                focus: "概念提示：先調整會同時影響左右兩眼的主調焦機構。",
+                eyeFocus: "概念提示：保持主焦距不動，個別校正右側目鏡。",
+                eye: "概念提示：改變兩目鏡間距，使左右視野持續靠近。",
+                topLight: "概念提示：不透光標本應由上方照亮表面。",
+                bottomLight: "概念提示：透光觀察要使用載物台下方的光源。"
+            };
+
+            if (!problem) {
+                setFeedback("目前沒有明顯校準問題，可更換標本或倍率比較視野。", "success");
+                return;
+            }
+
+            if (state.hintLevel === 1) {
+                setFeedback(symptomMessages[problem], "warning");
+            } else if (state.hintLevel === 2) {
+                setFeedback(conceptMessages[problem], "warning");
+            } else {
+                const target = document.querySelector(`[data-bar-control="${problem}"]`)
+                    || document.querySelector(`[data-control="${problem}"]`);
+                if (target) target.classList.add("hint-target");
+                setFeedback("操作提示：已在顯微鏡上標出需要檢查的部件。", "warning");
+            }
+        }
+
+        function checkState() {
+            clearTargetHints();
+            if (state.mode === "diagnose" && !state.diagnosisChoice) {
+                setFeedback("故障診斷需要先選擇主要原因，再以實際操作排除問題。", "warning");
+                return;
+            }
+
+            if (state.mode === "diagnose") {
+                if (!state.diagnosisCorrect) {
+                    setFeedback("目前的原因判斷不符合故障狀態，請重新觀察。", "warning");
+                } else if (!isCaseFixed()) {
+                    setFeedback("原因已判斷正確，但故障尚未排除。回到目鏡確認症狀變化。", "warning");
+                } else {
+                    state.complete = true;
+                    setFeedback("已正確判斷原因並排除故障。", "success");
+                }
+            } else if (state.mode === "calibrate") {
+                if (calibrationComplete()) {
+                    state.complete = true;
+                    setFeedback("雙眼已清晰，左右視野也已融合。", "success");
+                } else {
+                    setFeedback("校準尚未完成；請從左右眼清晰度與視野重合狀態找出下一步。", "warning");
+                }
+            } else {
+                const problem = currentProblemControl();
+                setFeedback(
+                    problem
+                        ? "目前仍有可改善的觀察條件。請進入目鏡比較症狀。"
+                        : "目前視野條件適合觀察，可更換標本、倍率或光源進行比較。",
+                    problem ? "warning" : "success"
+                );
+            }
+            render();
+        }
+
+        function randomRange(min, max, avoidMin, avoidMax) {
+            let value = Math.round(min + Math.random() * (max - min));
+            while (value >= avoidMin && value <= avoidMax) {
+                value = Math.round(min + Math.random() * (max - min));
+            }
+            return value;
+        }
+
+        function startMode(mode) {
+            state.mode = mode;
+            state.currentCase = null;
+            state.diagnosisChoice = null;
+            state.diagnosisCorrect = false;
+            state.complete = false;
+            state.hintLevel = 0;
+            clearTargetHints();
+            dom.diagnosisPanel.hidden = mode !== "diagnose";
+
+            if (mode === "free") {
+                state.focus = 18;
+                state.eyeFocus = 25;
+                state.eye = 44;
+                state.specimen = "letter";
+                state.objective = "2x";
+                state.topLight = true;
+                state.bottomLight = false;
+                setFeedback("拖曳三條調整 bar，直接比較右側視野中的症狀變化。");
+            } else if (mode === "calibrate") {
+                state.focus = randomRange(5, 90, 38, 46);
+                state.eyeFocus = randomRange(5, 92, 54, 62);
+                state.eye = randomRange(35, 85, 57, 63);
+                state.specimen = "letter";
+                state.objective = "2x";
+                state.topLight = true;
+                state.bottomLight = false;
+                setFeedback("初始校準值已隨機設定；請一邊拖曳 bar，一邊觀察右側視野。");
+            } else {
+                newCase();
+                return;
+            }
+
+            state.sampleX = 0;
+            state.sampleY = 0;
+            syncStageAxes();
+            logAction("mode", `切換至${mode === "free" ? "自由操作" : "校準練習"}`);
+            render();
+        }
+
+        function newCase() {
+            if (state.mode === "free") {
+                startMode("free");
+                return;
+            }
+            if (state.mode === "calibrate") {
+                startMode("calibrate");
+                return;
+            }
+
+            let index = Math.floor(Math.random() * CASES.length);
+            if (CASES.length > 1) {
+                while (index === lastCaseIndex) index = Math.floor(Math.random() * CASES.length);
+            }
+            lastCaseIndex = index;
+            const next = CASES[index];
+            state.currentCase = next;
+            state.specimen = next.specimen;
+            state.objective = next.objective;
+            state.focus = next.focus;
+            state.eyeFocus = next.eyeFocus;
+            state.eye = next.eye;
+            state.topLight = next.topLight;
+            state.bottomLight = next.bottomLight;
+            state.sampleX = 0;
+            state.sampleY = 0;
+            state.diagnosisChoice = null;
+            state.diagnosisCorrect = false;
+            state.complete = false;
+            state.hintLevel = 0;
+            clearTargetHints();
+            document.querySelectorAll(".diagnosis-option").forEach((button) => {
+                button.classList.remove("selected");
+            });
+            dom.diagnosisPanel.hidden = false;
+            dom.diagnosisFeedback.textContent = "請先觀察右側即時視野";
+            syncStageAxes();
+            logAction("case", "取得新的故障狀態");
+            setFeedback("新的故障狀態已設定。先觀察右側視野，再判斷需要調整哪一條 bar 或光源。");
+            render();
+        }
+
+        function resetSession() {
+            state.stats = {
+                actions: 0,
+                views: 0,
+                hints: 0,
+                missteps: 0,
+                diagnoses: 0,
+                startedAt: Date.now()
+            };
+            state.events = [];
+            startMode(state.mode);
+        }
+
+        function openReport() {
+            document.getElementById("report-actions").textContent = state.stats.actions;
+            document.getElementById("report-views").textContent = state.stats.views;
+            document.getElementById("report-hints").textContent = state.stats.hints;
+            document.getElementById("report-missteps").textContent = state.stats.missteps;
+            document.getElementById("report-diagnoses").textContent = state.stats.diagnoses;
+
+            let summary = "尚未累積足夠操作資料。";
+            if (state.stats.actions >= 3) {
+                if (state.stats.hints === 0 && state.stats.missteps <= 2) {
+                    summary = "學生主要依據視野症狀完成調整，尚未使用提示。";
+                } else if (state.stats.missteps >= 5) {
+                    summary = "學生多次將控制器往相反方向調整，建議確認旋鈕效果與症狀之間的關係。";
+                } else if (state.stats.hints >= 3) {
+                    summary = "學生使用到操作位置提示，可能仍在辨認各調整器的功能。";
+                } else if (state.stats.diagnoses >= 3 && !state.diagnosisCorrect) {
+                    summary = "學生多次更改故障原因但尚未判斷正確，建議回到左右眼症狀與光源效果進行比較。";
+                } else {
+                    summary = "學生已進行觀察與修正，可從最近操作檢查其判斷順序。";
+                }
+            }
+            document.getElementById("report-summary").textContent = summary;
+            dom.eventList.innerHTML = "";
+            if (state.events.length === 0) {
+                const item = document.createElement("li");
+                item.innerHTML = "<time>0:00</time><span>尚無操作紀錄</span>";
+                dom.eventList.appendChild(item);
+            } else {
+                state.events.slice(0, 12).forEach((event) => {
+                    const item = document.createElement("li");
+                    const time = document.createElement("time");
+                    const label = document.createElement("span");
+                    time.textContent = formatTime(event.time);
+                    label.textContent = event.label;
+                    item.append(time, label);
+                    dom.eventList.appendChild(item);
+                });
+            }
+            dom.reportDialog.showModal();
+        }
+
+        document.querySelectorAll(".mode-button").forEach((button) => {
+            button.addEventListener("click", () => startMode(button.dataset.mode));
+        });
+
+        document.querySelectorAll(".specimen-button").forEach((button) => {
+            button.addEventListener("click", () => setSpecimen(button.dataset.specimen));
+            button.addEventListener("dragstart", (event) => {
+                event.dataTransfer.setData("text/plain", button.dataset.specimen);
+            });
+            button.draggable = true;
+        });
+
+        dom.bench.addEventListener("dragover", (event) => {
+            if (event.dataTransfer.types.includes("text/plain")) event.preventDefault();
+        });
+
+        dom.bench.addEventListener("drop", (event) => {
+            event.preventDefault();
+            const specimen = event.dataTransfer.getData("text/plain");
+            if (["letter", "leaf", "ant"].includes(specimen)) setSpecimen(specimen);
+        });
+
+        document.querySelectorAll(".control-hotspot").forEach((hotspot) => {
+            const control = hotspot.dataset.control;
+            if (control === "objective") {
+                hotspot.addEventListener("click", setObjective);
+            } else if (control === "topLight" || control === "bottomLight") {
+                hotspot.addEventListener("click", () => toggleLight(control));
+            } else {
+                hotspot.addEventListener("pointerdown", (event) => startDrag(event, control));
+                hotspot.addEventListener("pointermove", moveControlDrag);
+                hotspot.addEventListener("pointerup", endControlDrag);
+                hotspot.addEventListener("pointercancel", endControlDrag);
+                hotspot.addEventListener("keydown", (event) => {
+                    if (!["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"].includes(event.key)) return;
+                    event.preventDefault();
+                    const direction = event.key === "ArrowUp" || event.key === "ArrowRight" ? 1 : -1;
+                    adjustControl(control, direction * 2, true);
+                });
+            }
+        });
+
+        document.querySelectorAll(".base-switch").forEach((button) => {
+            button.addEventListener("click", () => toggleLight(button.dataset.control));
+        });
+
+        document.querySelectorAll(".hardware-range").forEach((range) => {
+            range.addEventListener("pointerdown", beginBarAdjustment);
+            range.addEventListener("focus", beginBarAdjustment);
+            range.addEventListener("input", updateFromBar);
+            range.addEventListener("change", finishBarAdjustment);
+        });
+
+        document.querySelectorAll(".axis-range").forEach((range) => {
+            range.addEventListener("input", updateStageAxis);
+            range.addEventListener("change", finishStageAxis);
+        });
+
+        document.getElementById("hint-button").addEventListener("click", requestHint);
+        document.getElementById("check-button").addEventListener("click", checkState);
+        document.getElementById("new-case-button").addEventListener("click", newCase);
+        document.getElementById("reset-button").addEventListener("click", resetSession);
+        document.getElementById("report-button").addEventListener("click", openReport);
+        document.getElementById("close-report-button").addEventListener("click", () => dom.reportDialog.close());
+
+        document.querySelectorAll(".diagnosis-option").forEach((button) => {
+            button.addEventListener("click", () => chooseDiagnosis(button.dataset.diagnosis));
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && state.observing) closeView();
+        });
+
+        if (!dom.antImage.complete) {
+            dom.antImage.addEventListener("load", render, { once: true });
+        }
+
+        syncStageAxes();
+        render();
+    </script>
+</body>
+</html>
