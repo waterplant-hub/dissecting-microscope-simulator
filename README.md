@@ -2,7 +2,7 @@
 
 給國中生物課使用的互動式解剖顯微鏡操作練習工具，讓學生同步比較機體調整與雙眼視野變化，建立眼距、眼焦、調焦、倍率與標本置中的操作概念。
 
-目前版本：**v3.0**
+目前版本為 **v3.1**。
 
 ## 線上使用
 
@@ -31,7 +31,15 @@
 
 - `index.html`：正式網站與模擬器的唯一入口，包含介面程式與內嵌圖像資源。
 - `README.md`：專案用途、版本與發布紀錄。
-- `dissecting_microscope_simulator_v2.3.html`：保留的前一版。
+- [v3.0 備份](https://waterplant-hub.github.io/dissecting-microscope-simulator/dissecting_microscope_simulator_v3.0.html)
+- [v2.3 備份](https://waterplant-hub.github.io/dissecting-microscope-simulator/dissecting_microscope_simulator_v2.3.html)
+
+## v3.1 更新
+
+- 第一關先呈現光源控制，視野下方顯示各項觀察進度。
+- 倍率與葉片照明任務會保留兩張觀察影像，方便並排比較後作答。
+- 故障診斷固定標本，學生可還原同一個故障再試。切換模式時會保留本次頁面內的練習進度。
+- 螞蟻只開下燈時呈現輪廓，開上燈可觀察表面細節。
 
 ## v3.0 更新
 
@@ -59,4 +67,4 @@
 
 ## 版權
 
-© 2026 林顯豪規劃設計｜解剖顯微鏡實體操作模擬器｜v3.0
+© 2026 林顯豪規劃設計｜解剖顯微鏡實體操作模擬器｜v3.1
